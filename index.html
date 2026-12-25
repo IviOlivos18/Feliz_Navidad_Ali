@@ -55,7 +55,7 @@
   .pie { padding: 12px 0; color: #b3203f; line-height: 1.4; }
   .reverso { transform: rotateY(180deg); width: 0; min-width: 100%; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
   .borde { overflow: hidden; white-space: nowrap; color: #b3203f; line-height: 1; padding: 12px 0; user-select: none; }
-  .leyenda { padding: 4px 26px; font-size: 21px; line-height: 1.5; }
+  .leyenda { padding: 4px 26px; font-size: 18px; line-height: 1.55; }
   .leyenda h2:empty { display: none; }
   .leyenda h2 { margin: 0 0 12px; font: 700 30px/1.2 "Oleo Script", Georgia, serif; }
   .leyenda p { margin: 0; white-space: pre-line; overflow-wrap: break-word; }
@@ -667,11 +667,6 @@ $("entrada").onclick = () => {
   $("entrada").classList.add("fuera");
   setTimeout(() => { $("entrada").hidden = true; }, 800);
 };
-let ibaSonando = false;
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { ibaSonando = sonando(); if (ibaSonando) { clearTimeout(turno); audio?.suspend(); } }
-  else if (ibaSonando) musica(true);
-});
 function campanita() { if (sonando()) [84, 88, 91, 96].forEach((m, i) => nota(m, audio.currentTime + i * .09, .07)); }
 
 medir();
