@@ -55,7 +55,8 @@
   .pie { padding: 12px 0; color: #b3203f; line-height: 1.4; }
   .reverso { transform: rotateY(180deg); width: 0; min-width: 100%; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
   .borde { overflow: hidden; white-space: nowrap; color: #b3203f; line-height: 1; padding: 12px 0; user-select: none; }
-  .leyenda { padding: 4px 26px; font-size: 18px; line-height: 1.55; }
+  .leyenda { padding: 4px 26px; font-size: 21px; line-height: 1.5; }
+  .leyenda h2:empty { display: none; }
   .leyenda h2 { margin: 0 0 12px; font: 700 30px/1.2 "Oleo Script", Georgia, serif; }
   .leyenda p { margin: 0; white-space: pre-line; overflow-wrap: break-word; }
   .leyenda { max-height: calc(100dvh - 130px); overflow-y: auto; }
@@ -74,6 +75,15 @@
   .sin-foto .reverso { width: min(440px, calc(100vw - 24px)); }
   .acciones { display: flex; justify-content: center; gap: 12px; }
   @media (prefers-reduced-motion: reduce) { .tarjeta, .foto canvas { transition: none; } }
+
+  #entrada { position: fixed; inset: 0; z-index: 10; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; background: var(--vino); color: var(--nieve); text-align: center; }
+  #entrada:hover { text-decoration: none; }
+  #entrada svg { width: 64px; height: 64px; color: var(--oro); }
+  #entrada strong { font: 700 clamp(34px, 9vw, 54px)/1.1 "Oleo Script", Georgia, serif; }
+  #entrada .abrir { margin-top: 14px; color: var(--oro); font-size: 20px; }
+  #entrada.fuera { opacity: 0; visibility: hidden; transition: opacity .7s, visibility 0s .7s; }
+  @media (prefers-reduced-motion: no-preference) { #entrada svg { animation: latido 1.6s infinite; } }
+  @keyframes latido { 50% { transform: scale(1.12); } }
 </style>
 </head>
 <body>
@@ -85,6 +95,13 @@
   <div class="regalos" id="regalos"></div>
   <button id="musica" aria-pressed="false">[poner música]</button>
 </div>
+
+<button id="entrada" aria-label="Abrir el regalo">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+  <strong>Sube el volumen</strong>
+  <span>Este regalo tiene música</span>
+  <span class="abrir">[abrir mi regalo]</span>
+</button>
 
 <dialog id="dialogo" aria-labelledby="cartaTitulo">
   <div class="tarjeta" id="tarjeta">
@@ -117,40 +134,25 @@ const FIRMA  = "";   // tu nombre; sale al final de cada carta. Vacío = sin fir
 // Cada regalo trae una foto. Guárdala en la carpeta "fotos" con ese nombre.
 // "titulo" y "texto" son la leyenda escrita detrás de la foto.
 const CARTAS = [
-  { regalo: "rojo", foto: "fotos/1.jpg", titulo: `Para ti, ${NOMBRE}`,
-    texto: `Quería darte un árbol que no se secara en enero.
+  { regalo: "rojo", foto: "fotos/1.jpg", titulo: "",
+    texto: `Tú siempre fuiste mi mayor sueño.` },
 
-Este está hecho de puntitos, barras y asteriscos, y cada uno está ahí pensando en ti.` },
+  { regalo: "dorado", foto: "fotos/2.jpg", titulo: "",
+    texto: `Me enseñaste que las historias siempre tienen algo lindo que contar.` },
 
-  { regalo: "dorado", foto: "fotos/2.jpg", titulo: "Gracias",
-    texto: `Por tu risa, por tu paciencia y por quedarte cerca también en los días difíciles.
+  { regalo: "azul", foto: "fotos/3.jpg", titulo: "",
+    texto: `Gracias por apoyarme siempre <3` },
 
-Contigo hasta lo más simple se siente especial.` },
+  { regalo: "blanco", foto: "fotos/4.jpg", titulo: "",
+    texto: `Feliz Navidad… mi niña preciosa <3` },
 
-  { regalo: "azul", foto: "fotos/3.jpg", titulo: "Un secreto",
-    texto: `Mi parte favorita de la Navidad no son las luces ni los regalos.
-
-Es tener a quién abrazar cuando dan las doce. Y que seas tú.` },
-
-  { regalo: "blanco", foto: "fotos/4.jpg", titulo: "Vale por",
-    texto: `[x] Un abrazo sin límite de tiempo
-[x] Una película que elijas tú
-[x] Un chocolate caliente
-[x] Todos los besos que quieras
-
-No caduca nunca.` },
-
-  { regalo: "rosa", foto: "fotos/5.jpg", titulo: "Mi deseo",
-    texto: `Si pudiera pedir una sola cosa este año, pediría más tiempo contigo.
-
-Más paseos, más pláticas, más Navidades como esta.` },
+  { regalo: "rosa", foto: "fotos/5.jpg", titulo: "",
+    texto: `Gracias por enseñarme tantos lugares lindos por conocer y, siendo sincero, no quisiera conocerlos si tú no estás en ellos.` },
 ];
 
 // Aparece al tocar la estrella cuando ya se abrieron todos los regalos
 const CARTA_FINAL = { foto: "fotos/final.jpg", titulo: `Te amo, ${NOMBRE}`,
-  texto: `Ya abriste todos los regalos, pero el mejor me tocó a mí: eres tú.
-
-Feliz Navidad, mi amor.` };
+  texto: `Cómo amo que seas mi regalo de este año, mi amor…` };
 
 /* ============================================================ */
 
@@ -641,12 +643,35 @@ function tocar(i) {
   turno = setTimeout(() => tocar(i + 1), d * 1000);
 }
 const sonando = () => $("musica").getAttribute("aria-pressed") === "true";
-$("musica").onclick = () => {
-  const s = !sonando();
+// En iPhone esto hace que suene aunque el teléfono esté en modo silencio
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
+const silencio = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=");
+silencio.loop = true;
+function musica(s) {
   $("musica").setAttribute("aria-pressed", s); $("musica").textContent = s ? "[quitar música]" : "[poner música]";
   clearTimeout(turno);
-  if (s) { audio ??= new AudioContext(); audio.resume(); tocar(0); }
+  if (s) {
+    try { audio ??= new AudioContext(); } catch { return; }
+    silencio.play().catch(() => {});
+    audio.resume().then(() => { clearTimeout(turno); if (sonando()) tocar(0); }, () => {});
+  }
+}
+$("musica").onclick = () => musica(!sonando());
+// Intenta sonar desde que se abre; si el navegador espera un toque, suena al tocar la pantalla de entrada
+try {
+  audio = new AudioContext();
+  audio.resume().then(() => { if (audio.state === "running" && !sonando()) musica(true); }, () => {});
+} catch {}
+$("entrada").onclick = () => {
+  if (!sonando() || audio?.state !== "running") musica(true);
+  $("entrada").classList.add("fuera");
+  setTimeout(() => { $("entrada").hidden = true; }, 800);
 };
+let ibaSonando = false;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { ibaSonando = sonando(); if (ibaSonando) { clearTimeout(turno); audio?.suspend(); } }
+  else if (ibaSonando) musica(true);
+});
 function campanita() { if (sonando()) [84, 88, 91, 96].forEach((m, i) => nota(m, audio.currentTime + i * .09, .07)); }
 
 medir();
