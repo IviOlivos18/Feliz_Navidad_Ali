@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#3d0b1e">
+<title>Feliz Navidad, Ali</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%233d0b1e'/><text x='16' y='25' font-size='26' text-anchor='middle' font-family='monospace' fill='%23ffc94d'>*</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oleo+Script:wght@700&family=Cutive+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --vino: #3d0b1e;
+    --nieve: #ffeef0;
+    --papel: #ffdde1;
+    --oro: #ffc94d;
+    --letra: "Cutive Mono", "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--vino); color: var(--nieve); font: 17px/1.5 var(--letra); }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas.sobre-regalo { cursor: pointer; }
+  canvas.girando { cursor: grabbing; }
+  .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  .panel { position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); padding: 0 14px; text-align: center; pointer-events: none; }
+  .panel p { margin: 0 0 4px; }
+  .regalos { display: flex; flex-wrap: wrap; justify-content: center; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 8px 6px; min-height: 44px; cursor: pointer; pointer-events: auto; }
+  button:hover { text-decoration: underline; text-underline-offset: 5px; }
+  :focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
+
+  @media (min-aspect-ratio: 11/10) {
+    .panel { left: 6vw; right: auto; bottom: 9vh; width: 40vw; padding: 0; text-align: left; }
+    .regalos { justify-content: flex-start; margin-left: -6px; }
+    #musica { margin-left: -6px; }
+  }
+
+  @media (max-width: 480px), (max-height: 480px) { .panel { font-size: 15px; } .panel button { padding: 8px 2px; } }
+  @media (min-aspect-ratio: 11/10) and (max-height: 480px) { .panel { bottom: 8px; width: 46vw; } .panel button { min-height: 34px; padding: 4px; } }
+
+  dialog { width: max-content; max-width: calc(100vw - 24px); max-height: none; padding: 0; border: 0; color: var(--nieve); background: none; overflow: visible; perspective: 1400px; }
+  dialog::backdrop { background: rgb(61 11 30 / .6); }
+  @media (min-aspect-ratio: 11/10) { dialog { margin-left: 6vw; } }
+  .tarjeta { display: grid; min-width: min(300px, calc(100vw - 24px)); transform-style: preserve-3d; transition: transform .9s cubic-bezier(.4,.1,.2,1); cursor: pointer; }
+  .tarjeta.volteada { transform: rotateY(180deg); }
+  .cara { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--papel); color: #4a0f25; }
+  .frente { display: flex; flex-direction: column; align-items: center; padding: 14px 14px 0; }
+  .foto { position: relative; background: #2a0714; }
+  .foto img { display: block; width: auto; height: auto; max-width: min(480px, calc(100vw - 52px)); max-height: calc(100dvh - 190px); }
+  .foto canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: inherit; touch-action: auto; background: #2a0714; transition: opacity 1.4s ease; }
+  .foto.revelada canvas { opacity: 0; }
+  .pie { padding: 12px 0; color: #b3203f; line-height: 1.4; }
+  .reverso { transform: rotateY(180deg); width: 0; min-width: 100%; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+  .borde { overflow: hidden; white-space: nowrap; color: #b3203f; line-height: 1; padding: 12px 0; user-select: none; }
+  .leyenda { padding: 4px 26px; font-size: 18px; line-height: 1.55; }
+  .leyenda h2 { margin: 0 0 12px; font: 700 30px/1.2 "Oleo Script", Georgia, serif; }
+  .leyenda p { margin: 0; white-space: pre-line; overflow-wrap: break-word; }
+  .leyenda { max-height: calc(100dvh - 130px); overflow-y: auto; }
+  .pendiente { opacity: 0; }
+  body:has(dialog[open]) .panel { visibility: hidden; }
+  @media (max-height: 480px) {
+    .leyenda { font-size: 15px; line-height: 1.4; }
+    .leyenda h2 { font-size: 23px; margin-bottom: 6px; }
+    .foto img { max-height: calc(100dvh - 130px); }
+    .tarjeta { min-width: min(400px, calc(100vw - 24px)); }
+    .pie { padding: 6px 0; }
+  }
+  .sin-foto .frente { display: none; }
+  .sin-foto .reverso, .sin-foto.volteada { transform: none; }
+  .sin-foto { cursor: auto; }
+  .sin-foto .reverso { width: min(440px, calc(100vw - 24px)); }
+  .acciones { display: flex; justify-content: center; gap: 12px; }
+  @media (prefers-reduced-motion: reduce) { .tarjeta, .foto canvas { transition: none; } }
+</style>
+</head>
+<body>
+<h1 class="oculto" id="tituloReal"></h1>
+<canvas id="escena" aria-hidden="true"></canvas>
+
+<div class="panel">
+  <p id="ayuda" aria-live="polite"></p>
+  <div class="regalos" id="regalos"></div>
+  <button id="musica" aria-pressed="false">[poner música]</button>
+</div>
+
+<dialog id="dialogo" aria-labelledby="cartaTitulo">
+  <div class="tarjeta" id="tarjeta">
+    <div class="cara frente" id="frente">
+      <div class="foto" id="foto"><img id="imagen" alt=""><canvas id="fotoAscii" aria-hidden="true"></canvas></div>
+      <div class="pie" aria-hidden="true">~*~ &lt;3 ~*~</div>
+    </div>
+    <div class="cara reverso" id="reverso">
+      <div class="borde" aria-hidden="true"></div>
+      <div class="leyenda">
+        <h2 id="cartaTitulo"></h2>
+        <p><span id="escrito"></span><span id="pendiente" class="pendiente"></span></p>
+      </div>
+      <div class="borde" aria-hidden="true"></div>
+    </div>
+  </div>
+  <div class="acciones">
+    <button id="voltear">[voltear la foto]</button>
+    <button id="cerrar">[cerrar]</button>
+  </div>
+</dialog>
+
+<script>
+/* ============================================================
+   AQUÍ SE EDITAN LOS TEXTOS. Lo demás no hace falta tocarlo.
+   ============================================================ */
+const NOMBRE = "Ali";
+const FIRMA  = "";   // tu nombre; sale al final de cada carta. Vacío = sin firma
+
+// Cada regalo trae una foto. Guárdala en la carpeta "fotos" con ese nombre.
+// "titulo" y "texto" son la leyenda escrita detrás de la foto.
+const CARTAS = [
+  { regalo: "rojo", foto: "fotos/1.jpg", titulo: `Para ti, ${NOMBRE}`,
+    texto: `Quería darte un árbol que no se secara en enero.
+
+Este está hecho de puntitos, barras y asteriscos, y cada uno está ahí pensando en ti.` },
+
+  { regalo: "dorado", foto: "fotos/2.jpg", titulo: "Gracias",
+    texto: `Por tu risa, por tu paciencia y por quedarte cerca también en los días difíciles.
+
+Contigo hasta lo más simple se siente especial.` },
+
+  { regalo: "azul", foto: "fotos/3.jpg", titulo: "Un secreto",
+    texto: `Mi parte favorita de la Navidad no son las luces ni los regalos.
+
+Es tener a quién abrazar cuando dan las doce. Y que seas tú.` },
+
+  { regalo: "blanco", foto: "fotos/4.jpg", titulo: "Vale por",
+    texto: `[x] Un abrazo sin límite de tiempo
+[x] Una película que elijas tú
+[x] Un chocolate caliente
+[x] Todos los besos que quieras
+
+No caduca nunca.` },
+
+  { regalo: "rosa", foto: "fotos/5.jpg", titulo: "Mi deseo",
+    texto: `Si pudiera pedir una sola cosa este año, pediría más tiempo contigo.
+
+Más paseos, más pláticas, más Navidades como esta.` },
+];
+
+// Aparece al tocar la estrella cuando ya se abrieron todos los regalos
+const CARTA_FINAL = { foto: "fotos/final.jpg", titulo: `Te amo, ${NOMBRE}`,
+  texto: `Ya abriste todos los regalos, pero el mejor me tocó a mí: eres tú.
+
+Feliz Navidad, mi amor.` };
+
+/* ============================================================ */
+
+const $ = id => document.getElementById(id);
+const lienzo = $("escena"), ctx = lienzo.getContext("2d");
+const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TAU = Math.PI * 2;
+
+// Azar con semilla: el árbol sale igual en cada visita
+let semilla = 2412;
+const azar = () => { semilla = (semilla * 1664525 + 1013904223) >>> 0; return semilla / 4294967296; };
+
+/* ---------- Colores: cada material tiene 8 niveles de luz ---------- */
+const COLOR = { pino: 0, nieve: 1, rojo: 2, dorado: 3, azul: 4, blanco: 5, rosa: 6, tronco: 7 };
+const NIVELES = 8;
+const RAMPAS = [
+  [[18, 62, 48], [150, 236, 140]],
+  [[122, 78, 98], [255, 246, 247]],
+  [[122, 14, 34], [255, 112, 104]],
+  [[142, 82, 20], [255, 226, 122]],
+  [[34, 74, 132], [152, 218, 255]],
+  [[136, 112, 130], [255, 255, 255]],
+  [[140, 44, 98], [255, 176, 212]],
+  [[74, 38, 28], [196, 126, 82]],
+];
+const colores = [];
+for (const [a, b] of RAMPAS)
+  for (let i = 0; i < NIVELES; i++)
+    colores.push(`rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * i / (NIVELES - 1))).join()})`);
+
+/* ---------- Modelo: nubes de puntos con normal ---------- */
+// tipo: 0 sólido, 1 aguja de pino, 2 foco, 3 piso
+const punto = (x, y, z, nx, ny, nz, mat, tipo = 0, car = 0, fase = 0) => {
+  const n = Math.hypot(nx, ny, nz) || 1;
+  return { x, y, z, nx: nx / n, ny: ny / n, nz: nz / n, mat, tipo, car, fase };
+};
+const arbol = [], estrella = [], regalos = [];
+
+const PISOS = 6, BASE = 0.42, ALTO = 3.0;
+const radioEn = y => 1.2 * (1 - (y - BASE) / (ALTO + 0.12));
+
+for (let i = 0; i < PISOS; i++) {
+  const yb = BASE + ALTO * i / PISOS;
+  const yt = yb + ALTO / PISOS * 1.5;
+  const rb = radioEn(yb) * 1.12, rt = Math.max(0.01, radioEn(yt) * 0.5);
+  const n = Math.round(7600 * (rb + 0.12));
+  const ramas = 9 + (PISOS - i) * 2, giro = azar() * TAU;
+  for (let k = 0; k < n; k++) {
+    const t = Math.sqrt(azar()), a = azar() * TAU;
+    const punta = Math.abs(Math.sin(a * ramas / 2 + giro));
+    const r = (rt + (rb - rt) * t) * (1 - 0.17 * t * (1 - punta)) + (azar() - .5) * .03;
+    const y = yt + (yb - yt) * t - 0.07 * t * t * punta;
+    const p = punto(Math.cos(a) * r, y, Math.sin(a) * r, Math.cos(a), .55, Math.sin(a), COLOR.pino, 1);
+    p.fase = (t - .62) * 1.15 + (punta - .5) * .28 * t + (azar() - .5) * .16;
+    if (t > .9 && azar() < .3 * punta) { p.mat = COLOR.nieve; p.fase = .25; }
+    p.car = azar() < .3 ? 1 : 0;
+    arbol.push(p);
+  }
+}
+for (let k = 0; k < 900; k++) {
+  const a = azar() * TAU;
+  arbol.push(punto(Math.cos(a) * .17, azar() * .6, Math.sin(a) * .17, Math.cos(a), 0, Math.sin(a), COLOR.tronco));
+}
+// Esferas y focos en espiral
+const esfera = (x, y, z, r, mat) => {
+  const n = 90;
+  for (let k = 0; k < n; k++) {
+    const v = 1 - 2 * (k + .5) / n, s = Math.sqrt(1 - v * v), a = k * 2.39996;
+    const nx = Math.cos(a) * s, nz = Math.sin(a) * s;
+    arbol.push(punto(x + nx * r, y + v * r, z + nz * r, nx, v, nz, mat));
+  }
+};
+const TONOS = [COLOR.rojo, COLOR.dorado, COLOR.rosa, COLOR.azul];
+for (let i = 0; i < 30; i++) {
+  const u = (i + .5) / 30, y = BASE + .1 + (ALTO - .55) * (1 - Math.sqrt(1 - u)), a = i * 2.39996;
+  const r = radioEn(y) * 1.0 + .03;
+  esfera(Math.cos(a) * r, y, Math.sin(a) * r, .092, TONOS[i % 4]);
+}
+for (let i = 0; i < 110; i++) {
+  const u = i / 110, y = BASE + .06 + (ALTO - .2) * (1 - Math.pow(1 - u, .62)), a = u * TAU * 6.5;
+  const r = radioEn(y) + .05;
+  for (const d of [-.018, .018])
+    arbol.push(punto(Math.cos(a) * r, y + d, Math.sin(a) * r, Math.cos(a), .3, Math.sin(a), i % 3 ? COLOR.dorado : COLOR.blanco, 2, 0, i * 1.7));
+}
+// Piso nevado
+for (let k = 0; k < 2600; k++) {
+  const r = Math.sqrt(azar()) * 2.05, a = azar() * TAU;
+  const p = punto(Math.cos(a) * r, 0, Math.sin(a) * r, 0, 1, 0, COLOR.nieve, 3);
+  p.fase = Math.min(1, Math.max(0, (r - .5) / 1.1)) * (r > 1.7 ? (2.05 - r) / .35 : 1);
+  p.car = ".,`'~"[Math.floor(azar() * 5)];
+  arbol.push(p);
+}
+// Estrella con volumen
+for (let k = 0; k < 2200; k++) {
+  const a = azar() * TAU, u = Math.sqrt(azar());
+  const f = Math.abs(((a / TAU * 5) % 1) * 2 - 1);
+  const borde = .125 / (1 - f * .625), cara = k % 2 ? 1 : -1;
+  const x = Math.sin(a + Math.PI / 5) * borde * u, y = Math.cos(a + Math.PI / 5) * borde * u;
+  estrella.push(punto(x, 3.66 + y, cara * .1 * (1 - u), x * 2, y * 2 + .2, cara * .7, COLOR.dorado));
+}
+
+// Regalos: cuerpo y tapa por separado, para poder abrirlos
+const cinta = [COLOR.dorado, COLOR.rojo, COLOR.blanco, COLOR.rojo, COLOR.blanco];
+const medidas = [[.56, .44], [.46, .56], [.62, .36], [.5, .46], [.52, .4]];
+function caja(lista, w, h, y0, mat, matCinta, dibujo, conTapa) {
+  const paso = .026, m = w / 2;
+  const cara = (ancho, alto, poner) => {
+    for (let u = 0; u <= ancho; u += paso) for (let v = 0; v <= alto; v += paso) poner(u - ancho / 2, v);
+  };
+  const pinta = (u, v) => Math.abs(u) < .055 ? [matCinta, "#"] : [mat, dibujo(u, v)];
+  for (let l = 0; l < 4; l++) {
+    const c = Math.round(Math.cos(l * TAU / 4)), s = Math.round(Math.sin(l * TAU / 4));
+    cara(w, h, (u, v) => { const [q, ch] = pinta(u, v);
+      lista.push(punto(c * m - s * u, y0 + v, s * m + c * u, c, 0, s, q, 0, ch)); });
+  }
+  if (conTapa) cara(w, w, (u, v) => { const z = v - m, enCinta = Math.abs(u) < .055 || Math.abs(z) < .055;
+    lista.push(punto(u, y0 + h, z, 0, 1, 0, enCinta ? matCinta : mat, 0, enCinta ? "#" : dibujo(u, v))); });
+}
+// Foto con marco que sube desde dentro de cada regalo, con un corazón
+const tarjeta = [];
+for (let u = -.5; u <= .5; u += .04) for (let v = 0; v <= .5; v += .022) {
+  const orilla = Math.abs(u) > .44 || v > .46 || v < .03;
+  const corazon = Math.hypot(u * .5, v - .3) < .075;
+  const renglon = !corazon && Math.abs(u) < .32 && (Math.abs(v - .13) < .025);
+  const p = punto(u, v, 0, 0, 0, 1, orilla ? COLOR.rosa : corazon ? COLOR.rojo : COLOR.blanco, 0,
+    orilla ? "#" : corazon ? "@" : renglon ? "=" : ":");
+  p.fase = corazon ? .8 : .97;
+  tarjeta.push(p);
+}
+const dibujos = [
+  () => 0,
+  (u, v) => Math.floor((u + v + 2) * 9) % 2 ? "/" : 0,
+  (u, v) => (Math.floor((u + 2) * 9) + Math.floor(v * 9)) % 3 ? 0 : "*",
+  (u, v) => Math.floor(v * 11) % 2 ? "=" : 0,
+  (u, v) => (Math.floor((u + 2) * 9) + Math.floor(v * 9)) % 2 ? "o" : 0,
+];
+CARTAS.forEach((carta, i) => {
+  const mat = COLOR[carta.regalo] ?? COLOR.rojo, [w, h] = medidas[i % 5], lazo = cinta[i % 5];
+  const cuerpo = [], tapa = [];
+  caja(cuerpo, w, h, 0, mat, lazo, dibujos[i % 5], false);
+  caja(tapa, w + .07, .1, h, mat, lazo, () => 0, true);
+  for (const lado of [-1, 1]) for (let a = 0; a < TAU; a += .16) for (let g = -.045; g <= .045; g += .022) {
+    const bx = lado * (.1 + Math.cos(a) * .1), by = h + .17 + Math.sin(a) * .065;
+    tapa.push(punto(bx, by, g, Math.cos(a) * lado, Math.sin(a) + .4, .5, lazo, 0, "@"));
+  }
+  const ang = i / CARTAS.length * TAU + .35;
+  regalos.push({ cuerpo, tapa, w, h, mat, ang, giro: ang + (i % 2 ? .35 : -.3), radio: 1.42, abierto: false, t: 0 });
+});
+
+/* ---------- Pantalla de caracteres ---------- */
+let W, H, dpr, S, cw, ch, cols, filas, cx, cy, ancha, atlas, aw, ah;
+let zbuf, cbuf, kbuf, ibuf, titulo = [];
+let final = false;
+
+function medir() {
+  W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+  ancha = W / H >= 1.1;
+  const panelAlto = document.querySelector(".panel").offsetHeight + 14;
+  const arriba = ancha ? H * .03 : Math.min(H * .2, W * .34), abajo = ancha ? H * .03 : panelAlto;
+  const libreW = ancha ? W * .52 : W, libreH = H - arriba - abajo;
+  S = Math.min(libreW / 3.95, libreH / 4.75);
+  ch = Math.max(6.5, S / 16); cw = ch * .6;
+  cols = Math.ceil(W / cw); filas = Math.ceil(H / ch);
+  cx = (ancha ? W * .7 : W / 2) / cw; cy = (arriba + libreH * .485) / ch;
+  lienzo.width = W * dpr; lienzo.height = H * dpr;
+  const n = cols * filas;
+  zbuf = new Float32Array(n); cbuf = new Uint8Array(n); kbuf = new Uint8Array(n); ibuf = new Int8Array(n);
+
+  // Todos los caracteres en todos los colores, ya dibujados
+  aw = Math.ceil(cw * dpr); ah = Math.ceil(ch * dpr);
+  atlas = document.createElement("canvas"); atlas.width = aw * 95; atlas.height = ah * colores.length;
+  const a = atlas.getContext("2d");
+  a.font = `bold ${ch * dpr * .98}px "DejaVu Sans Mono", Menlo, Consolas, "Roboto Mono", monospace`;
+  a.textAlign = "center"; a.textBaseline = "middle";
+  colores.forEach((c, f) => { a.fillStyle = c;
+    for (let k = 1; k < 95; k++) a.fillText(String.fromCharCode(32 + k), (k + .5) * aw, (f + .54) * ah); });
+  hacerTitulo(arriba);
+}
+
+// El título se dibuja con una letra normal y luego se traduce a caracteres
+function hacerTitulo(arriba) {
+  const lineas = final ? ["Te amo,", NOMBRE] : ancha ? ["Feliz", "Navidad,", NOMBRE] : ["Feliz Navidad", NOMBRE];
+  $("tituloReal").textContent = lineas.join(" ");
+  const c = document.createElement("canvas"); c.width = cols * 2; c.height = filas * 2;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.scale(2 / cw, 2 / ch);
+  const letra = t => `700 ${t}px "Oleo Script", Georgia, serif`;
+  g.font = letra(100);
+  const largo = Math.max(...lineas.map(l => g.measureText(l).width));
+  const caben = ancha ? W * .4 : W * .92, altoMax = ancha ? Math.min(H * .56, document.querySelector(".panel").offsetTop - H * .07 - 12) : arriba * .94;
+  const t = Math.min(caben / largo * 100, altoMax / lineas.length / .95);
+  g.font = letra(t); g.textBaseline = "alphabetic"; g.textAlign = ancha ? "left" : "center"; g.fillStyle = "#fff";
+  lineas.forEach((l, i) => g.fillText(l, ancha ? W * .06 : W / 2, (ancha ? H * .07 : 8) + t * (.8 + i * .95)));
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  titulo = [];
+  const v = (x, y) => d[(y * c.width + x) * 4 + 3] > 105 ? 1 : 0;
+  // Según qué cuartos de la celda estén llenos, el carácter que más se parece
+  const mapa = [" ", "'", "'", "\"", ".", "|", "/", "P", ".", "\\", "|", "?", "_", "b", "d", "#"];
+  for (let y = 0; y < filas; y++) for (let x = 0; x < cols; x++) {
+    const m = v(x * 2, y * 2) | v(x * 2 + 1, y * 2) << 1 | v(x * 2, y * 2 + 1) << 2 | v(x * 2 + 1, y * 2 + 1) << 3;
+    if (m) titulo.push([y * cols + x, mapa[m].charCodeAt(0)]);
+  }
+}
+
+/* ---------- Dibujo ---------- */
+const INC = .2, cI = Math.cos(INC), sI = Math.sin(INC), DIST = 9;
+const LX = -.46, LY = .6, LZ = .655;
+const BRILLO = ".:-=+*%#".split("").map(c => c.charCodeAt(0));
+const PINO = ".:;+*%&#".split("").map(c => c.charCodeAt(0));
+let giro = -.35, meta = null, impulso = 0, reloj = 0;
+
+function poner(x, y, z, car, mat, luz, id) {
+  const yy = y - 1.75, py = yy * cI - z * sI, pz = yy * sI + z * cI, f = DIST / (DIST - pz);
+  const sx = Math.floor(cx + x * f * S / cw), sy = Math.floor(cy - py * f * S / ch);
+  if (sx < 0 || sy < 0 || sx >= cols || sy >= filas) return;
+  const i = sy * cols + sx;
+  if (pz <= zbuf[i]) return;
+  zbuf[i] = pz; cbuf[i] = car; ibuf[i] = id;
+  kbuf[i] = mat * NIVELES + Math.max(0, Math.min(NIVELES - 1, Math.floor(luz * NIVELES)));
+}
+
+function nube(lista, c, s, id) {
+  for (const p of lista) {
+    const nz = p.nz * c - p.nx * s;
+    if (p.tipo < 3 && nz < -.4 && p.ny < .5) continue;
+    const nx = p.nx * c + p.nz * s, x = p.x * c + p.z * s, z = p.z * c - p.x * s;
+    let luz = Math.max(0, nx * LX + p.ny * LY + nz * LZ), car;
+    if (p.tipo === 1) {
+      luz = Math.max(0, Math.min(.99, luz * .62 + .1 + p.fase));
+      car = p.car ? (nx < 0 ? 47 : 92) : PINO[Math.floor(luz * 8)];
+    } else if (p.tipo === 2) {
+      const b = quieto ? .8 : .5 + .5 * Math.sin(reloj * 2.4 + p.fase);
+      luz = .35 + b * .64; car = b > .6 ? 64 : b > .25 ? 111 : 46;
+    } else if (p.tipo === 3) { luz = .1 + p.fase * .6; car = p.car.charCodeAt(0); }
+    else {
+      luz = Math.min(.99, .16 + luz * .72 + (luz > .93 ? .15 : 0));
+      car = p.car ? p.car.charCodeAt(0) : BRILLO[Math.min(7, 2 + Math.floor(luz * 6))];
+    }
+    poner(x, p.y, z, car, p.mat, luz, id);
+  }
+}
+
+function dibujarRegalo(g, id) {
+  // De coordenadas de la caja a coordenadas del árbol, y de ahí a la vista
+  const px = Math.cos(g.ang) * g.radio, pz = Math.sin(g.ang) * g.radio;
+  const c = Math.cos(giro), s = Math.sin(giro);
+  const ox = px * c + pz * s, oz = pz * c - px * s;
+  const a = giro - g.giro + Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a);
+  const e = g.t * g.t * (3 - 2 * g.t), ab = -e * 1.9, cb = Math.cos(ab), sb = Math.sin(ab);
+  const m = g.w / 2 + .035;
+  const pasa = (p, tapa) => {
+    let { x, y, z, nx, ny, nz } = p;
+    if (tapa && e > 0) {              // la tapa gira sobre su orilla trasera
+      const dy = y - g.h, dz = z + m;
+      y = g.h + dy * cb - dz * sb; z = -m + dy * sb + dz * cb;
+      const t = ny; ny = t * cb - nz * sb; nz = t * sb + nz * cb;
+    }
+    const vx = nx * ca + nz * sa, vz = nz * ca - nx * sa;
+    const luz = Math.min(.99, .24 + .8 * Math.max(0, vx * LX + ny * LY + vz * LZ));
+    const car = p.car ? p.car.charCodeAt(0) : BRILLO[Math.min(7, 3 + Math.floor(luz * 5))];
+    poner(ox + x * ca + z * sa, y, oz + z * ca - x * sa, car, p.mat, luz, id);
+  };
+  for (const p of g.cuerpo) pasa(p, false);
+  for (const p of g.tapa) pasa(p, true);
+  if (e > .25) {                    // la tarjetita sube desde adentro de la caja
+    const sube = Math.min(1, (e - .25) / .75), y0 = .04 + sube * (g.h - .02);
+    for (const p of tarjeta) {
+      const x = p.x * (g.w - .1), z = .06;
+      poner(ox + x * ca + z * sa, y0 + p.y, oz + z * ca - x * sa, p.car.charCodeAt(0), p.mat, p.fase, id);
+    }
+  }
+  if (e > .3) for (let k = 0; k < 9; k++) {   // corazones que salen de la caja
+    const u = quieto ? k / 9 : (reloj * .32 + k / 9) % 1;
+    corazon(ox + Math.sin(k * 2.4 + u * 5) * .2, g.h + u * 1.1, oz + .12, k % 2 ? COLOR.rosa : COLOR.dorado, 1 - u * .6);
+  }
+}
+function corazon(x, y, z, mat, luz) {
+  poner(x, y, z, 60, mat, luz, -1); poner(x + cw / S * 1.02, y, z, 51, mat, luz, -1);
+}
+
+const copos = Array.from({ length: 170 }, () => ({ x: azar() * 2 - 1, y: azar(), z: azar() * 3.4 - 1.7, v: .05 + azar() * .06, f: azar() * TAU }));
+function nevar(dt) {
+  const medio = W / S, alto = H / S + 1;
+  for (const q of copos) {
+    q.y -= q.v * dt; if (q.y < 0) q.y += 1;
+    const x = q.x * medio + Math.sin(reloj * .6 + q.f) * .12, y = q.y * alto - (alto - 3.5) / 2;
+    if (final && q.f > 3.4) corazon(x, y, q.z, q.f > 4.8 ? COLOR.rosa : COLOR.rojo, .85);
+    else poner(x, y, q.z, q.z > .7 ? 42 : q.z > -.4 ? 43 : 46, COLOR.nieve, .5 + (q.z + 1.7) / 7, -1);
+  }
+}
+
+function cuadro(dt) {
+  reloj += dt;
+  if (meta !== null) {
+    const d = Math.atan2(Math.sin(meta - giro), Math.cos(meta - giro));
+    giro += quieto ? d : d * Math.min(1, dt * 5);
+  } else if (!arrastre) {
+    giro += impulso * dt + (quieto ? 0 : .22 * dt); impulso *= Math.exp(-dt * 2.5);
+  }
+  zbuf.fill(-99); cbuf.fill(0); ibuf.fill(-1);
+  for (const [i, c] of titulo) { zbuf[i] = -50; cbuf[i] = c; kbuf[i] = (final ? COLOR.rosa : COLOR.nieve) * NIVELES + 7; }
+  const c = Math.cos(giro), s = Math.sin(giro);
+  nube(arbol, c, s, -1);
+  nube(estrella, c, s, 100);
+  regalos.forEach((g, i) => {
+    if (g.abierto && g.t < 1) g.t = quieto ? 1 : Math.min(1, g.t + dt * 1.5);
+    dibujarRegalo(g, i);
+  });
+  nevar(quieto ? 0 : dt);
+
+  ctx.clearRect(0, 0, lienzo.width, lienzo.height);
+  const pw = cw * dpr, ph = ch * dpr;
+  for (let y = 0, i = 0; y < filas; y++) for (let x = 0; x < cols; x++, i++) {
+    const q = cbuf[i];
+    if (q > 32) ctx.drawImage(atlas, (q - 32) * aw, kbuf[i] * ah, aw, ah, Math.round(x * pw), Math.round(y * ph), aw, ah);
+  }
+}
+let antes = 0;
+function bucle(t) {
+  requestAnimationFrame(bucle);
+  if (t - antes < 30) return;
+  cuadro(Math.min(.1, (t - antes) / 1000)); antes = t;
+}
+
+/* ---------- Tocar y girar ---------- */
+let arrastre = null;
+function tocado(e) {
+  const x0 = Math.floor(e.clientX / cw), y0 = Math.floor(e.clientY / ch);
+  let mejor = -1, dm = 1e9;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -3; dx <= 3; dx++) {
+    const x = x0 + dx, y = y0 + dy, d = dx * dx + dy * dy * 2;
+    if (x < 0 || y < 0 || x >= cols || y >= filas) continue;
+    const id = ibuf[y * cols + x];
+    if (id >= 0 && d < dm && (id < 100 || final)) { mejor = id; dm = d; }
+  }
+  return mejor;
+}
+lienzo.addEventListener("pointerdown", e => {
+  arrastre = { x: e.clientX, y: e.clientY, x0: e.clientX, lejos: false, t: e.timeStamp };
+  lienzo.setPointerCapture(e.pointerId); meta = null; impulso = 0;
+});
+lienzo.addEventListener("pointermove", e => {
+  if (!arrastre) { lienzo.classList.toggle("sobre-regalo", tocado(e) >= 0); return; }
+  if (Math.hypot(e.clientX - arrastre.x0, e.clientY - arrastre.y) > 8) { arrastre.lejos = true; lienzo.classList.add("girando"); }
+  const dx = (e.clientX - arrastre.x) / S * .8, dt = Math.max(8, e.timeStamp - arrastre.t) / 1000;
+  giro += dx; impulso = Math.max(-5, Math.min(5, dx / dt)); arrastre.x = e.clientX; arrastre.t = e.timeStamp;
+});
+lienzo.addEventListener("pointerup", e => {
+  const a = arrastre; arrastre = null; lienzo.classList.remove("girando");
+  if (!a || a.lejos) return;
+  impulso = 0;
+  const id = tocado(e);
+  if (id === 100) mostrar(CARTA_FINAL); else if (id >= 0) abrir(id);
+});
+lienzo.addEventListener("pointercancel", () => { arrastre = null; lienzo.classList.remove("girando"); });
+
+/* ---------- Cartas ---------- */
+const dialogo = $("dialogo");
+let escribiendo = 0, esperando = 0;
+document.querySelectorAll(".borde").forEach(b => b.textContent = "~*".repeat(80));
+
+const botones = CARTAS.map((c, i) => {
+  const b = document.createElement("button");
+  b.textContent = `[${c.regalo}]`; b.setAttribute("aria-label", `Abrir el regalo ${c.regalo}`);
+  b.style.color = colores[(COLOR[c.regalo] ?? COLOR.rojo) * NIVELES + 7];
+  b.onclick = () => abrir(i);
+  $("regalos").append(b); return b;
+});
+$("ayuda").textContent = "Toca un regalo para abrirlo";
+
+// Se cargan desde el inicio para que salgan al instante; si falta alguna, sale solo la leyenda
+const fotos = new Map();
+for (const c of [...CARTAS, CARTA_FINAL]) if (c.foto) {
+  const im = new Image(); im.src = c.foto;
+  fotos.set(c, im);
+}
+// Vuelve a dibujar la foto usando solo caracteres, cada uno con el color de su zona
+function fotoEnCaracteres(im) {
+  const l = $("fotoAscii"), an = $("imagen").clientWidth, al = $("imagen").clientHeight;
+  const nx = Math.round(an / 5), ny = Math.round(al / 8), k = Math.min(devicePixelRatio || 1, 2);
+  const m = document.createElement("canvas"); m.width = nx; m.height = ny;
+  const g = m.getContext("2d", { willReadFrequently: true });
+  g.drawImage(im, 0, 0, nx, ny);
+  const d = g.getImageData(0, 0, nx, ny).data;
+  l.width = an * k; l.height = al * k;
+  const q = l.getContext("2d"), px = l.width / nx, py = l.height / ny;
+  q.font = `bold ${py * 1.1}px "DejaVu Sans Mono", Menlo, Consolas, "Roboto Mono", monospace`;
+  q.textAlign = "center"; q.textBaseline = "middle";
+  for (let y = 0, i = 0; y < ny; y++) for (let x = 0; x < nx; x++, i += 4) {
+    const luz = (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 256;
+    q.fillStyle = `rgb(${Math.min(255, d[i] * 1.25 + 20)},${Math.min(255, d[i + 1] * 1.25 + 20)},${Math.min(255, d[i + 2] * 1.25 + 20)})`;
+    q.fillText(".:-=+*%#@"[Math.floor(luz * 9)], (x + .5) * px, (y + .5) * py);
+  }
+}
+let revelar = 0;
+function ponerFoto(im, alt) {
+  const caja = $("foto"), i = $("imagen");
+  i.src = im.src; i.alt = alt; i.width = im.naturalWidth; i.height = im.naturalHeight;
+  $("fotoAscii").style.transition = "none"; caja.classList.remove("revelada");
+  try { fotoEnCaracteres(im); } catch { caja.classList.add("revelada"); return; } // al abrir el archivo sin servidor
+  if (quieto) { caja.classList.add("revelada"); return; }
+  revelar = setTimeout(() => { $("fotoAscii").style.transition = ""; caja.classList.add("revelada"); }, 1900);
+}
+// La tarjeta sale volando desde el regalo (o la estrella) que se tocó
+function salirDe(id) {
+  if (quieto) return;
+  let sx = 0, sy = 0, n = 0;
+  for (let i = 0; i < ibuf.length; i++) if (ibuf[i] === id) { sx += i % cols; sy += Math.floor(i / cols); n++; }
+  if (!n) return;
+  const r = dialogo.getBoundingClientRect();
+  const dx = sx / n * cw - r.left - r.width / 2, dy = sy / n * ch - r.top - r.height / 2;
+  dialogo.animate([
+    { transform: `translate(${dx}px,${dy}px) scale(.08) rotate(-14deg)` },
+    { transform: `translate(${dx * .55}px,${dy * .55 - 90}px) scale(.55) rotate(7deg)`, offset: .5 },
+    { transform: "none" },
+  ], { duration: 950, easing: "cubic-bezier(.3,.7,.3,1)" });
+}
+
+function abrir(i) {
+  const g = regalos[i];
+  meta = Math.atan2(Math.sin(g.ang - Math.PI / 2), Math.cos(g.ang - Math.PI / 2));
+  const nuevo = !g.abierto;
+  g.abierto = true;
+  if (nuevo) { campanita(); botones[i].textContent = `<3 ${CARTAS[i].regalo}`; }
+  clearTimeout(esperando);
+  esperando = setTimeout(() => mostrar(CARTAS[i], i), nuevo && !quieto ? 1700 : 150);
+}
+let leyenda = "", escritas = 0;
+const pintar = () => { $("escrito").textContent = leyenda.slice(0, escritas); $("pendiente").textContent = leyenda.slice(escritas); };
+function escribir() {
+  clearInterval(escribiendo);
+  if (quieto) escritas = leyenda.length;
+  pintar();
+  escribiendo = setInterval(() => { if (escritas >= leyenda.length) return clearInterval(escribiendo); escritas++; pintar(); }, 32);
+}
+function voltear(atras) {
+  $("tarjeta").classList.toggle("volteada", atras);
+  $("frente").inert = atras; $("reverso").inert = !atras;
+  $("voltear").textContent = atras ? "[ver la foto]" : "[voltear la foto]";
+  if (atras) escribir();
+}
+function mostrar(carta, id = 100) {
+  const im = fotos.get(carta), hayFoto = !!(im && im.complete && im.naturalWidth);
+  leyenda = carta.texto + (FIRMA && carta.texto ? `\n\n${FIRMA}` : ""); escritas = 0;
+  $("cartaTitulo").textContent = carta.titulo;
+  clearTimeout(revelar); clearInterval(escribiendo); pintar();
+  $("tarjeta").style.transition = "none";
+  $("tarjeta").classList.toggle("sin-foto", !hayFoto);
+  $("voltear").hidden = !hayFoto;
+  voltear(!hayFoto);
+  if (!dialogo.open) dialogo.showModal();
+  if (hayFoto) ponerFoto(im, carta.alt || "Foto de nosotros");
+  $("tarjeta").offsetWidth; $("tarjeta").style.transition = "";
+  salirDe(id);
+}
+$("voltear").onclick = () => voltear(!$("tarjeta").classList.contains("volteada"));
+$("tarjeta").onclick = () => { if (!$("tarjeta").classList.contains("sin-foto")) $("voltear").click(); };
+$("cerrar").onclick = () => dialogo.close();
+dialogo.addEventListener("click", e => { if (e.target === dialogo) dialogo.close(); });
+dialogo.addEventListener("close", () => {
+  clearInterval(escribiendo); meta = null;
+  const faltan = regalos.filter(g => !g.abierto).length;
+  if (faltan) $("ayuda").textContent = faltan === 1 ? "Queda un regalo por abrir" : `Quedan ${faltan} regalos por abrir`;
+  else if (!final) {
+    final = true;
+    $("ayuda").textContent = "Ahora toca la estrella";
+    const b = document.createElement("button");
+    b.textContent = "[estrella]"; b.style.color = "var(--oro)"; b.onclick = () => mostrar(CARTA_FINAL);
+    $("regalos").append(b); medir();
+  }
+});
+
+/* ---------- Sonido: "Noche de paz" en cajita de música ---------- */
+let audio = null, turno = 0;
+const N = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, B: 71, c: 72, d: 74, e: 76, f: 77 };
+const frase = "A4 A2 c3 B1 A2 G3 A1 G2 E6 ";
+const NOTAS = ("G3 A1 G2 E6 G3 A1 G2 E6 d4 d2 B6 c4 c2 G6 " + frase + frase + "d4 d2 f3 d1 B2 c6 e6 c2 G2 E2 G3 F1 D2 C12").split(" ");
+function nota(midi, cuando, vol = .13) {
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = "triangle"; o.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+  g.gain.setValueAtTime(0, cuando); g.gain.linearRampToValueAtTime(vol, cuando + .008);
+  g.gain.exponentialRampToValueAtTime(.0004, cuando + 1.8);
+  o.connect(g).connect(audio.destination); o.start(cuando); o.stop(cuando + 1.9);
+}
+function tocar(i) {
+  const n = NOTAS[i % NOTAS.length], d = +n.slice(1) * .27;
+  nota(N[n[0]] + 12, audio.currentTime + .03);
+  turno = setTimeout(() => tocar(i + 1), d * 1000);
+}
+const sonando = () => $("musica").getAttribute("aria-pressed") === "true";
+$("musica").onclick = () => {
+  const s = !sonando();
+  $("musica").setAttribute("aria-pressed", s); $("musica").textContent = s ? "[quitar música]" : "[poner música]";
+  clearTimeout(turno);
+  if (s) { audio ??= new AudioContext(); audio.resume(); tocar(0); }
+};
+function campanita() { if (sonando()) [84, 88, 91, 96].forEach((m, i) => nota(m, audio.currentTime + i * .09, .07)); }
+
+medir();
+addEventListener("resize", medir);
+document.fonts.load('700 40px "Oleo Script"').then(medir, () => {});
+requestAnimationFrame(bucle);
+</script>
+</body>
+</html>
